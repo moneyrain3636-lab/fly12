@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>통합 문장 구조 실전 훈련소</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Pretendard', 'Malgun Gothic', sans-serif; background-color: #f8fafc; color: #1e293b; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
+        .quiz-container { background-color: #ffffff; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); padding: 40px; width: 100%; max-width: 800px; position: relative; }
+        #set-selection { text-align: center; }
+        .set-btn { background-color: #f1f5f9; border: 2px solid #e2e8f0; border-radius: 12px; padding: 20px; font-size: 1.2em; font-weight: bold; color: #1e40af; cursor: pointer; transition: all 0.2s; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 15px; }
+        .set-btn:hover { background-color: #e2e8f0; border-color: #cbd5e0; transform: translateY(-2px); }
+        .set-btn.all-btn { background-color: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+        .set-desc { font-size: 0.8em; color: #ef4444; font-weight: bold; background-color: #fee2e2; padding: 4px 10px; border-radius: 20px;}
+        #quiz-screen, #result-screen { display: none; }
+        .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .question-type { font-size: 1.05em; color: #ffffff; background-color: #3b82f6; padding: 8px 18px; border-radius: 20px; font-weight: 700; }
+        .timer-wrapper { display: flex; align-items: center; gap: 15px; margin-bottom: 25px; }
+        .time-text { font-size: 1.5em; font-weight: 800; color: #0f172a; min-width: 50px; }
+        .timer-container { flex-grow: 1; height: 10px; background-color: #e2e8f0; border-radius: 5px; overflow: hidden; }
+        .timer-bar { height: 100%; background-color: #10b981; width: 100%; transition: width 1s linear; }
+        .instruction-text { font-size: 1.3em; font-weight: 700; margin-bottom: 20px; color: #1e293b; text-align: center; line-height: 1.4; }
+        .sentence-container { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 12px; margin-bottom: 30px; padding: 25px 20px 15px 20px; background-color: #f8fafc; border-radius: 15px; border: 2px dashed #cbd5e0; min-height: 90px; }
+        .word-wrapper { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .word-btn { background-color: #ffffff; border: 2px solid #e2e8f0; border-radius: 10px; padding: 12px 20px; font-size: 1.4em; font-weight: 700; color: #334155; cursor: pointer; transition: all 0.2s; }
+        .word-btn.selected { background-color: #dbeafe; border-color: #2563eb; color: #1d4ed8; }
+        .word-btn.correct { background-color: #10b981 !important; color: white !important; border-color: #059669 !important; }
+        .word-btn.wrong { background-color: #ef4444 !important; color: white !important; border-color: #dc2626 !important; }
+        .word-tag { font-size: 0.85em; color: #94a3b8; font-weight: 700; opacity: 0; transition: opacity 0.4s ease; height: 1.2em; text-align: center; }
+        .show-tags .word-tag { opacity: 1; }
+        .feedback-box { margin-top: 20px; display: none; padding: 20px; border-radius: 12px; font-size: 1em; line-height: 1.6; text-align: left; }
+        .exp-wrong { background-color: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+        .exp-correct { background-color: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+        .feedback-label { font-weight: 800; margin-right: 8px; color: #1e293b; }
+        .feedback-item { margin-bottom: 8px; }
+        .btn-group { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+        .action-btn { flex: 1; background-color: #2563eb; color: white; border: none; padding: 16px; border-radius: 12px; font-size: 1.1em; font-weight: bold; cursor: pointer; }
+        .action-btn.secondary { background-color: #64748b; }
+        .action-btn.review { background-color: #ea580c; }
+        #next-btn { display: none; width: 100%; margin-top: 20px; }
+        #quit-btn { position: fixed; bottom: 30px; right: 30px; background-color: #ef4444; color: white; border: none; padding: 14px 24px; border-radius: 30px; font-size: 1.05em; font-weight: bold; cursor: pointer; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4); display: none; z-index: 1000; }
+        .charts-wrapper { display: flex; justify-content: space-around; align-items: center; margin: 25px 0; gap: 20px; height: 220px; }
+        .chart-box { flex: 1; height: 100%; position: relative; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div id="set-selection">
+        <h1 style="color: #1e40af; margin-bottom: 5px;">통합 문장 구조 훈련소</h1>
+        <p style="color: #64748b; margin-bottom: 25px;">기초/심화 모두 매 테스트 10문제씩 출제됩니다.</p>
+        <div class="mode-container">
+            <button class="set-btn" onclick="startQuiz('123')">
+                <span>🌱 기초 마스터 (1,2,3형식)</span>
+                <span class="set-desc">10문제 출제</span>
+            </button>
+            <button class="set-btn all-btn" onclick="startQuiz('all')">
+                <span>🚀 심화 마스터 (1~5형식)</span>
+                <span class="set-desc" style="background-color:#dbeafe; color:#2563eb;">10문제 출제</span>
+            </button>
+            <button class="action-btn review" id="main-review-btn" onclick="startReview('cumulative')" style="display:none; width: 100%; margin-top: 10px;">
+                📝 누적 오답 노트 복습 (<span id="wrong-count">0</span>)
+            </button>
+            <button class="action-btn secondary" id="reset-wrong-btn" onclick="resetWrongNotes()" style="display:none; width: 100%; margin-top: 10px; background-color: #94a3b8;">
+                🗑️ 누적 오답 노트 초기화
+            </button>
+        </div>
+    </div>
+
+    <div id="quiz-screen">
+        <div class="quiz-header">
+            <span class="question-type" id="q-type">유형</span>
+            <span id="q-progress" style="font-weight: bold; color: #475569;">1 / 10</span>
+        </div>
+        <div class="timer-wrapper">
+            <div class="time-text" id="time-text">15초</div>
+            <div class="timer-container"><div class="timer-bar" id="timer-bar"></div></div>
+        </div>
+        <div class="instruction-text" id="q-instruction">준비 중...</div>
+        <div class="sentence-container" id="sentence-container"></div>
+        <div id="feedback" class="feedback-box"></div>
+        <button class="action-btn" id="next-btn" onclick="nextQuestion()">다음 문제로 ➔</button>
+    </div>
+
+    <div id="result-screen" style="text-align: center;">
+        <h2 style="font-size: 2.2em; color: #1e40af; margin-bottom: 10px;" id="result-title">훈련 완료!</h2>
+        <p id="final-score" style="font-size: 1.4em; font-weight: bold; margin-bottom: 10px;"></p>
+        <div class="charts-wrapper">
+            <div class="chart-box"><canvas id="donutChart"></canvas></div>
+            <div class="chart-box"><canvas id="barChart"></canvas></div>
+        </div>
+        <div class="btn-group">
+            <button class="action-btn secondary" onclick="goToMain()">메인 메뉴로</button>
+            <button class="action-btn review" id="session-review-btn" onclick="startReview('session')">📝 이번 판 오답 다시 풀기</button>
+        </div>
+    </div>
+</div>
+
+<button id="quit-btn" onclick="quitQuiz()">종료 🚪</button>
+
+<script>
+    const rawData = [
+        // --- 1~60 기존 문장 ---
+        { id: "S1", words: ["The", "sun", "shines", "brightly", "."], tags: ["관사", "주어(명사)", "동사", "부사", ""], translation: "태양은 밝게 빛난다.", form: "123", tasks: [{t:"주어", a:[1], r:"'The sun'이 문장의 주어입니다."}, {t:"동사", a:[2], r:"'shines'는 자동사입니다."}] },
+        { id: "S2", words: ["Birds", "sing", "in", "the", "trees", "."], tags: ["주어(명사)", "동사", "전치사", "관사", "명사", ""], translation: "새들은 나무에서 노래한다.", form: "123", tasks: [{t:"주어", a:[0], r:"주체인 Birds가 주어입니다."}] },
+        { id: "S3", words: ["He", "reads", "a", "funny", "book", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "목적어(명사)", ""], translation: "그는 재미있는 책을 읽는다.", form: "123", tasks: [{t:"목적어", a:[4], r:"읽는 대상인 book이 목적어입니다."}] },
+        { id: "S4", words: ["She", "gave", "me", "some", "water", "."], tags: ["주어(대명사)", "동사", "간접목적어(대명사)", "한정사", "직접목적어(명사)", ""], translation: "그녀는 나에게 약간의 물을 주었다.", form: "all", tasks: [{t:"간접목적어", a:[2], r:"~에게 해당하는 me가 간목입니다."}, {t:"직접목적어", a:[4], r:"준 물건인 water가 직목입니다."}] },
+        { id: "S5", words: ["The", "dog", "barked", "loudly", "."], tags: ["관사", "주어(명사)", "동사", "부사", ""], translation: "그 개는 크게 짖었다.", form: "123", tasks: [{t:"부사", a:[3], r:"동사를 수식하는 부사입니다."}] },
+        { id: "S6", words: ["We", "made", "him", "our", "leader", "."], tags: ["주어(대명사)", "동사", "목적어(대명사)", "소유격", "목적격보어(명사)", ""], translation: "우리는 그를 리더로 만들었다.", form: "all", tasks: [{t:"목적격보어", a:[4], r:"목적어 him의 상태/신분을 설명합니다."}] },
+        { id: "S7", words: ["I", "saw", "him", "cross", "the", "road", "."], tags: ["주어(대명사)", "동사", "목적어(대명사)", "목적격보어(동사원형)", "관사", "명사", ""], translation: "나는 그가 길을 건너는 것을 보았다.", form: "all", tasks: [{t:"목적격보어", a:[3], r:"지각동사의 보어로 동사원형이 왔습니다."}] },
+        { id: "S8", words: ["The", "coffee", "smells", "good", "."], tags: ["관사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "커피 향이 좋다.", form: "123", tasks: [{t:"보어", a:[3], r:"주어의 상태를 나타내는 보어입니다."}] },
+        { id: "S9", words: ["Stars", "twinkle", "at", "night", "."], tags: ["주어(명사)", "동사", "전치사", "명사", ""], translation: "별들은 밤에 반짝인다.", form: "123", tasks: [{t:"동사", a:[1], r:"반짝이다라는 뜻의 동사입니다."}] },
+        { id: "S10", words: ["Mom", "told", "us", "to", "wait", "."], tags: ["주어(명사)", "동사", "목적어(대명사)", "목적격보어(to부정사)", "목적격보어(to부정사)", ""], translation: "엄마는 우리에게 기다리라고 하셨다.", form: "all", tasks: [{t:"목적격보어", a:[3,4], r:"말한 내용인 to wait가 보어입니다."}] },
+        { id: "S11", words: ["The", "flowers", "look", "beautiful", "."], tags: ["관사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "그 꽃들은 아름다워 보인다.", form: "123", tasks: [{t:"주어", a:[1], r:"'The flowers'가 주어입니다."}, {t:"보어", a:[3], r:"상태를 나타내는 형용사 보어입니다."}] },
+        { id: "S12", words: ["They", "arrived", "late", "."], tags: ["주어(대명사)", "동사", "부사", ""], translation: "그들은 늦게 도착했다.", form: "123", tasks: [{t:"동사", a:[1], r:"'arrived'는 자동사입니다."}, {t:"부사", a:[2], r:"때를 나타내는 부사입니다."}] },
+        { id: "S13", words: ["I", "bought", "an", "apple", "."], tags: ["주어(대명사)", "동사", "관사", "목적어(명사)", ""], translation: "나는 사과 하나를 샀다.", form: "123", tasks: [{t:"목적어", a:[3], r:"산 대상인 apple이 목적어입니다."}] },
+        { id: "S14", words: ["He", "is", "a", "doctor", "."], tags: ["주어(대명사)", "동사", "관사", "보어(명사)", ""], translation: "그는 의사이다.", form: "123", tasks: [{t:"보어", a:[3], r:"그의 정체를 나타내는 보어입니다."}] },
+        { id: "S15", words: ["The", "cat", "sleeps", "peacefully", "."], tags: ["관사", "주어(명사)", "동사", "부사", ""], translation: "고양이가 평화롭게 잔다.", form: "123", tasks: [{t:"주어", a:[1], r:"잠자는 주체인 cat이 주어입니다."}] },
+        { id: "S16", words: ["A", "terrible", "accident", "happened", "yesterday", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "부사", ""], translation: "끔찍한 사고가 어제 발생했다.", form: "123", tasks: [{t:"동사", a:[3], r:"'happened'는 목적어가 필요 없는 자동사입니다."}, {t:"주어", a:[2], r:"발생한 주체인 accident가 주어입니다."}] },
+        { id: "S17", words: ["The", "dark", "clouds", "suddenly", "disappeared", "."], tags: ["관사", "형용사", "주어(명사)", "부사", "동사", ""], translation: "먹구름이 갑자기 사라졌다.", form: "123", tasks: [{t:"동사", a:[4], r:"'disappeared'는 목적어가 필요 없는 완전 자동사입니다."}] },
+        { id: "S18", words: ["The", "train", "departs", "on", "time", "."], tags: ["관사", "주어(명사)", "동사", "전치사", "명사", ""], translation: "그 기차는 정각에 출발한다.", form: "123", tasks: [{t:"주어", a:[1], r:"출발하는 주체인 train이 문장의 주어입니다."}] },
+        { id: "S19", words: ["This", "traditional", "food", "tastes", "delicious", "."], tags: ["지시형용사", "형용사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "이 전통 음식은 맛있는 맛이 난다.", form: "123", tasks: [{t:"보어", a:[4], r:"감각동사 tastes 뒤에 주어의 상태를 설명하는 형용사 보어가 옵니다."}] },
+        { id: "S20", words: ["The", "patient", "remained", "calm", "."], tags: ["관사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "그 환자는 차분한 상태를 유지했다.", form: "123", tasks: [{t:"보어", a:[3], r:"remained 뒤에 주어의 상태를 설명하는 보어가 위치합니다."}] },
+        { id: "S21", words: ["His", "voice", "sounded", "very", "nervous", "."], tags: ["소유격", "주어(명사)", "동사", "부사", "보어(형용사)", ""], translation: "그의 목소리는 매우 긴장한 것처럼 들렸다.", form: "123", tasks: [{t:"보어", a:[4], r:"sounded 뒤에 주어의 상태를 설명하는 형용사 보어입니다."}] },
+        { id: "S22", words: ["We", "must", "protect", "our", "environment", "."], tags: ["주어(대명사)", "조동사", "동사", "소유격", "목적어(명사)", ""], translation: "우리는 우리의 환경을 보호해야 한다.", form: "123", tasks: [{t:"목적어", a:[4], r:"보호하는 대상인 environment가 목적어입니다."}] },
+        { id: "S23", words: ["He", "respects", "his", "traditional", "culture", "."], tags: ["주어(대명사)", "동사", "소유격", "형용사", "목적어(명사)", ""], translation: "그는 자신의 전통문화를 존중한다.", form: "123", tasks: [{t:"목적어", a:[4], r:"존중하는 대상인 culture가 목적어입니다."}] },
+        { id: "S24", words: ["She", "collects", "various", "ancient", "coins", "."], tags: ["주어(대명사)", "동사", "형용사", "형용사", "목적어(명사)", ""], translation: "그녀는 다양한 고대 동전들을 수집한다.", form: "123", tasks: [{t:"목적어", a:[4], r:"수집하는 대상인 coins가 목적어입니다."}] },
+        { id: "S25", words: ["My", "uncle", "sent", "me", "a", "digital", "camera", "."], tags: ["소유격", "주어(명사)", "동사", "간접목적어(대명사)", "관사", "형용사", "직접목적어(명사)", ""], translation: "삼촌은 나에게 디지털카메라를 보내주셨다.", form: "all", tasks: [{t:"간접목적어", a:[3], r:"'~에게'에 해당하는 me가 간접목적어입니다."}, {t:"직접목적어", a:[6], r:"전달된 물건인 camera가 직접목적어입니다."}] },
+        { id: "S26", words: ["The", "guide", "showed", "us", "the", "traditional", "village", "."], tags: ["관사", "주어(명사)", "동사", "간접목적어(대명사)", "관사", "형용사", "직접목적어(명사)", ""], translation: "가이드는 우리에게 전통 마을을 보여주었다.", form: "all", tasks: [{t:"간접목적어", a:[3], r:"'~에게'에 해당하는 us가 간접목적어입니다."}, {t:"직접목적어", a:[6], r:"보여준 대상인 village가 직접목적어입니다."}] },
+        { id: "S27", words: ["She", "offered", "him", "a", "wonderful", "chance", "."], tags: ["주어(대명사)", "동사", "간접목적어(대명사)", "관사", "형용사", "직접목적어(명사)", ""], translation: "그녀는 그에게 멋진 기회를 제공했다.", form: "all", tasks: [{t:"간접목적어", a:[2], r:"제공받은 대상인 him이 간목입니다."}, {t:"직접목적어", a:[5], r:"제공된 내용인 chance가 직목입니다."}] },
+        { id: "S28", words: ["The", "sudden", "noise", "made", "the", "baby", "cry", "."], tags: ["관사", "형용사", "주어(명사)", "사역동사", "관사", "목적어(명사)", "목적격보어(동사원형)", ""], translation: "갑작스러운 소음이 아기를 울게 만들었다.", form: "all", tasks: [{t:"목적격보어", a:[6], r:"목적어 baby의 행동을 나타내는 동사원형 보어입니다."}] },
+        { id: "S29", words: ["I", "consider", "him", "a", "perfect", "leader", "."], tags: ["주어(대명사)", "동사", "목적어(대명사)", "관사", "형용사", "목적격보어(명사)", ""], translation: "나는 그를 완벽한 지도자로 여긴다.", form: "all", tasks: [{t:"목적격보어", a:[5], r:"목적어 him의 신분을 설명하는 명사 보어입니다."}] },
+        { id: "S30", words: ["We", "kept", "the", "classroom", "clean", "."], tags: ["주어(대명사)", "동사", "관사", "목적어(명사)", "목적격보어(형용사)", ""], translation: "우리는 교실을 깨끗하게 유지했다.", form: "all", tasks: [{t:"목적격보어", a:[4], r:"목적어 classroom의 상태를 설명하는 형용사 보어입니다."}] },
+        { id: "S31", words: ["The", "wind", "blows", "softly", "."], tags: ["관사", "주어(명사)", "동사", "부사", ""], translation: "바람이 부드럽게 분다.", form: "123", tasks: [{t:"주어", a:[1], r:"'The wind'가 주어입니다."}] },
+        { id: "S32", words: ["An", "old", "man", "walked", "slowly", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "부사", ""], translation: "한 노인이 천천히 걸었다.", form: "123", tasks: [{t:"동사", a:[3], r:"목적어가 필요 없는 자동사입니다."}] },
+        { id: "S33", words: ["The", "baby", "cried", "again", "."], tags: ["관사", "주어(명사)", "동사", "부사", ""], translation: "아기가 다시 울었다.", form: "123", tasks: [{t:"동사", a:[2], r:"울다라는 뜻의 자동사입니다."}] },
+        { id: "S34", words: ["A", "fire", "broke", "out", "suddenly", "."], tags: ["관사", "주어(명사)", "동사", "부사", "부사", ""], translation: "화재가 갑자기 발생했다.", form: "123", tasks: [{t:"주어", a:[1], r:"발생한 주체인 fire가 주어입니다."}] },
+        { id: "S35", words: ["The", "meeting", "started", "late", "."], tags: ["관사", "주어(명사)", "동사", "부사", ""], translation: "회의가 늦게 시작되었다.", form: "123", tasks: [{t:"부사", a:[3], r:"동사를 수식하는 부사입니다."}] },
+        { id: "S36", words: ["The", "sun", "sets", "in", "the", "west", "."], tags: ["관사", "주어(명사)", "동사", "전치사", "관사", "명사", ""], translation: "태양은 서쪽으로 진다.", form: "123", tasks: [{t:"동사", a:[2], r:"진다라는 뜻의 자동사입니다."}] },
+        { id: "S37", words: ["The", "soup", "tastes", "salty", "."], tags: ["관사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "그 수프는 짠맛이 난다.", form: "123", tasks: [{t:"보어", a:[3], r:"주어의 상태를 나타내는 형용사 보어입니다."}] },
+        { id: "S38", words: ["He", "became", "a", "famous", "singer", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "보어(명사)", ""], translation: "그는 유명한 가수가 되었다.", form: "123", tasks: [{t:"보어", a:[4], r:"주어의 신분을 나타내는 명사 보어입니다."}] },
+        { id: "S39", words: ["The", "weather", "grew", "warm", "."], tags: ["관사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "날씨가 따뜻해졌다.", form: "123", tasks: [{t:"보어", a:[3], r:"주어의 상태를 설명하는 형용사 보어입니다."}] },
+        { id: "S40", words: ["She", "looks", "very", "tired", "."], tags: ["주어(대명사)", "동사", "부사", "보어(형용사)", ""], translation: "그녀는 매우 피곤해 보인다.", form: "123", tasks: [{t:"보어", a:[3], r:"주어의 상태를 나타내는 형용사 보어입니다."}] },
+        { id: "S41", words: ["The", "plan", "sounds", "perfect", "."], tags: ["관사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "그 계획은 완벽하게 들린다.", form: "123", tasks: [{t:"보어", a:[3], r:"주어의 상태를 설명하는 형용사 보어입니다."}] },
+        { id: "S42", words: ["The", "room", "kept", "silent", "."], tags: ["관사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "방은 고요함을 유지했다.", form: "123", tasks: [{t:"보어", a:[3], r:"방의 상태를 나타내는 형용사 보어입니다."}] },
+        { id: "S43", words: ["I", "finished", "my", "homework", "."], tags: ["주어(대명사)", "동사", "소유격", "목적어(명사)", ""], translation: "나는 내 숙제를 끝냈다.", form: "123", tasks: [{t:"목적어", a:[3], r:"끝낸 대상인 homework가 목적어입니다."}] },
+        { id: "S44", words: ["She", "lost", "her", "umbrella", "."], tags: ["주어(대명사)", "동사", "소유격", "목적어(명사)", ""], translation: "그녀는 그녀의 우산을 잃어버렸다.", form: "123", tasks: [{t:"목적어", a:[3], r:"잃어버린 대상인 umbrella가 목적어입니다."}] },
+        { id: "S45", words: ["They", "built", "a", "new", "hospital", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "목적어(명사)", ""], translation: "그들은 새로운 병원을 지었다.", form: "123", tasks: [{t:"목적어", a:[4], r:"지은 대상인 hospital이 목적어입니다."}] },
+        { id: "S46", words: ["We", "enjoyed", "the", "movie", "."], tags: ["주어(대명사)", "동사", "관사", "목적어(명사)", ""], translation: "우리는 그 영화를 즐겼다.", form: "123", tasks: [{t:"목적어", a:[3], r:"즐긴 대상인 movie가 목적어입니다."}] },
+        { id: "S47", words: ["He", "closed", "the", "window", "."], tags: ["주어(대명사)", "동사", "관사", "목적어(명사)", ""], translation: "그는 창문을 닫았다.", form: "123", tasks: [{t:"목적어", a:[3], r:"닫은 대상인 window가 목적어입니다."}] },
+        { id: "S48", words: ["I", "remember", "his", "name", "."], tags: ["주어(대명사)", "동사", "소유격", "목적어(명사)", ""], translation: "나는 그의 이름을 기억한다.", form: "123", tasks: [{t:"목적어", a:[3], r:"기억하는 대상인 name이 목적어입니다."}] },
+        { id: "S49", words: ["My", "dad", "bought", "me", "a", "bicycle", "."], tags: ["소유격", "주어(명사)", "동사", "간접목적어(대명사)", "관사", "직접목적어(명사)", ""], translation: "아빠는 나에게 자전거를 사주셨다.", form: "all", tasks: [{t:"간접목적어", a:[3], r:"~에게 해당하는 me가 간목입니다."}, {t:"직접목적어", a:[5], r:"사준 물건인 bicycle이 직목입니다."}] },
+        { id: "S50", words: ["She", "showed", "him", "the", "picture", "."], tags: ["주어(대명사)", "동사", "간접목적어(대명사)", "관사", "직접목적어(명사)", ""], translation: "그녀는 그에게 그 사진을 보여주었다.", form: "all", tasks: [{t:"간접목적어", a:[2], r:"~에게 해당하는 him이 간목입니다."}, {t:"직접목적어", a:[4], r:"보여준 대상인 picture가 직목입니다."}] },
+        { id: "S51", words: ["He", "told", "us", "a", "funny", "story", "."], tags: ["주어(대명사)", "동사", "간접목적어(대명사)", "관사", "형용사", "직접목적어(명사)", ""], translation: "그는 우리에게 재미있는 이야기를 해주었다.", form: "all", tasks: [{t:"간접목적어", a:[2], r:"~에게 해당하는 us가 간목입니다."}, {t:"직접목적어", a:[5], r:"전달한 내용인 story가 직목입니다."}] },
+        { id: "S52", words: ["I", "gave", "her", "some", "money", "."], tags: ["주어(대명사)", "동사", "간접목적어(대명사)", "형용사", "직접목적어(명사)", ""], translation: "나는 그녀에게 약간의 돈을 주었다.", form: "all", tasks: [{t:"간접목적어", a:[2], r:"~에게 해당하는 her가 간목입니다."}, {t:"직접목적어", a:[4], r:"준 물건인 money가 직목입니다."}] },
+        { id: "S53", words: ["The", "teacher", "asked", "me", "a", "question", "."], tags: ["관사", "주어(명사)", "동사", "간접목적어(대명사)", "관사", "직접목적어(명사)", ""], translation: "선생님이 나에게 질문을 하셨다.", form: "all", tasks: [{t:"간접목적어", a:[3], r:"~에게 해당하는 me가 간목입니다."}, {t:"직접목적어", a:[5], r:"질문 내용인 question이 직목입니다."}] },
+        { id: "S54", words: ["Can", "you", "make", "me", "some", "coffee", "?"], tags: ["조동사", "주어(대명사)", "동사", "간접목적어(대명사)", "형용사", "직접목적어(명사)", ""], translation: "나에게 커피 좀 만들어 줄 수 있니?", form: "all", tasks: [{t:"간접목적어", a:[3], r:"~를 위해 만들어주는 대상인 me가 간목입니다."}, {t:"직접목적어", a:[5], r:"만들어줄 대상인 coffee가 직목입니다."}] },
+        { id: "S55", words: ["The", "news", "made", "him", "happy", "."], tags: ["관사", "주어(명사)", "동사", "목적어(대명사)", "목적격보어(형용사)", ""], translation: "그 소식은 그를 행복하게 만들었다.", form: "all", tasks: [{t:"목적격보어", a:[4], r:"목적어 him의 상태를 나타내는 형용사 보어입니다."}] },
+        { id: "S56", words: ["I", "found", "the", "book", "interesting", "."], tags: ["주어(대명사)", "동사", "관사", "목적어(명사)", "목적격보어(형용사)", ""], translation: "나는 그 책이 흥미롭다는 것을 알았다.", form: "all", tasks: [{t:"목적격보어", a:[4], r:"목적어 book의 상태를 설명하는 형용사 보어입니다."}] },
+        { id: "S57", words: ["We", "named", "the", "cat", "Kitty", "."], tags: ["주어(대명사)", "동사", "관사", "목적어(명사)", "목적격보어(명사)", ""], translation: "우리는 그 고양이를 키티라고 이름 지었다.", form: "all", tasks: [{t:"목적격보어", a:[4], r:"목적어 cat의 이름을 나타내는 명사 보어입니다."}] },
+        { id: "S58", words: ["He", "left", "the", "door", "open", "."], tags: ["주어(대명사)", "동사", "관사", "목적어(명사)", "목적격보어(형용사)", ""], translation: "그는 문을 열어둔 채로 두었다.", form: "all", tasks: [{t:"목적격보어", a:[4], r:"목적어 door의 상태를 나타내는 형용사 보어입니다."}] },
+        { id: "S59", words: ["They", "elected", "him", "mayor", "."], tags: ["주어(대명사)", "동사", "목적어(대명사)", "목적격보어(명사)", ""], translation: "그들은 그를 시장으로 선출했다.", form: "all", tasks: [{t:"목적격보어", a:[3], r:"목적어 him의 신분을 나타내는 명사 보어입니다."}] },
+        { id: "S60", words: ["I", "saw", "her", "dance", "."], tags: ["주어(대명사)", "동사", "목적어(대명사)", "목적격보어(동사원형)", ""], translation: "나는 그녀가 춤추는 것을 보았다.", form: "all", tasks: [{t:"목적격보어", a:[3], r:"지각동사의 보어로 동사원형이 쓰였습니다."}] },
+
+        // --- 61~120 단어장 활용 확장 문장 (총 120문제 달성) ---
+        { id: "S61", words: ["The", "heavy", "snow", "stopped", "completely", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "부사", ""], translation: "폭설이 완전히 멈췄다.", form: "123", tasks: [{t:"동사", a:[3], r:"'stopped'는 목적어가 필요 없는 자동사입니다."}] },
+        { id: "S62", words: ["His", "health", "improved", "rapidly", "."], tags: ["소유격", "주어(명사)", "동사", "부사", ""], translation: "그의 건강이 빠르게 회복되었다.", form: "123", tasks: [{t:"동사", a:[2], r:"'improved'는 목적어가 필요 없는 자동사로 쓰였습니다."}] },
+        { id: "S63", words: ["The", "small", "store", "opened", "yesterday", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "부사", ""], translation: "그 작은 가게는 어제 문을 열었다.", form: "123", tasks: [{t:"주어", a:[2], r:"동작의 주체인 store가 주어입니다."}] },
+        { id: "S64", words: ["A", "strange", "event", "occurred", "nearby", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "부사", ""], translation: "이상한 사건이 근처에서 발생했다.", form: "123", tasks: [{t:"동사", a:[3], r:"'occurred'는 목적어를 취하지 않는 자동사입니다."}] },
+        { id: "S65", words: ["The", "wooden", "bridge", "collapsed", "suddenly", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "부사", ""], translation: "나무 다리가 갑자기 무너졌다.", form: "123", tasks: [{t:"주어", a:[2], r:"무너진 주체인 bridge가 문장의 주어입니다."}] },
+        { id: "S66", words: ["The", "wild", "bears", "sleep", "deeply", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "부사", ""], translation: "야생 곰들은 깊게 잠을 잔다.", form: "123", tasks: [{t:"동사", a:[3], r:"'sleep'은 자동사입니다."}] },
+        { id: "S67", words: ["Bright", "stars", "appear", "at", "night", "."], tags: ["형용사", "주어(명사)", "동사", "전치사", "명사", ""], translation: "밝은 별들이 밤에 나타난다.", form: "123", tasks: [{t:"동사", a:[2], r:"'appear'는 목적어가 필요 없는 자동사입니다."}] },
+        { id: "S68", words: ["Her", "long", "hair", "blows", "gently", "."], tags: ["소유격", "형용사", "주어(명사)", "동사", "부사", ""], translation: "그녀의 긴 머리카락이 부드럽게 날린다.", form: "123", tasks: [{t:"주어", a:[2], r:"동작의 주체인 hair가 주어입니다."}] },
+        { id: "S69", words: ["The", "huge", "ship", "sank", "quickly", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "부사", ""], translation: "거대한 배가 빠르게 가라앉았다.", form: "123", tasks: [{t:"동사", a:[3], r:"'sank'는 자동사로 사용되었습니다."}] },
+        { id: "S70", words: ["The", "successful", "business", "grew", "fast", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "부사", ""], translation: "그 성공적인 사업은 빠르게 성장했다.", form: "123", tasks: [{t:"부사", a:[4], r:"동사 grew를 수식하는 부사입니다."}] },
+        { id: "S71", words: ["An", "old", "machine", "works", "well", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "부사", ""], translation: "오래된 기계가 잘 작동한다.", form: "123", tasks: [{t:"부사", a:[4], r:"동사 works를 수식하는 부사입니다."}] },
+        { id: "S72", words: ["The", "new", "project", "began", "today", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "부사", ""], translation: "새 프로젝트가 오늘 시작되었다.", form: "123", tasks: [{t:"주어", a:[2], r:"동작의 주체인 project가 주어입니다."}] },
+        { id: "S73", words: ["The", "fresh", "milk", "went", "bad", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "신선한 우유가 상했다.", form: "123", tasks: [{t:"보어", a:[4], r:"주어 milk의 상태 변화를 나타내는 형용사 보어입니다."}] },
+        { id: "S74", words: ["She", "became", "a", "famous", "scientist", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "보어(명사)", ""], translation: "그녀는 유명한 과학자가 되었다.", form: "123", tasks: [{t:"보어", a:[4], r:"주어의 신분을 나타내는 명사 보어입니다."}] },
+        { id: "S75", words: ["The", "raw", "meat", "smells", "awful", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "날고기에서 끔찍한 냄새가 난다.", form: "123", tasks: [{t:"보어", a:[4], r:"감각동사 뒤에 오는 형용사 보어입니다."}] },
+        { id: "S76", words: ["He", "remained", "a", "loyal", "friend", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "보어(명사)", ""], translation: "그는 충실한 친구로 남았다.", form: "123", tasks: [{t:"보어", a:[4], r:"주어의 신분을 설명하는 명사 보어입니다."}] },
+        { id: "S77", words: ["The", "difficult", "exam", "looks", "impossible", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "그 어려운 시험은 불가능해 보인다.", form: "123", tasks: [{t:"보어", a:[4], r:"주어 exam의 상태를 설명하는 형용사 보어입니다."}] },
+        { id: "S78", words: ["Her", "gentle", "voice", "sounds", "sweet", "."], tags: ["소유격", "형용사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "그녀의 부드러운 목소리는 달콤하게 들린다.", form: "123", tasks: [{t:"보어", a:[4], r:"감각동사 sounds 뒤의 형용사 보어입니다."}] },
+        { id: "S79", words: ["The", "green", "leaves", "turned", "yellow", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "푸른 잎들이 노랗게 변했다.", form: "123", tasks: [{t:"보어", a:[4], r:"주어 leaves의 상태 변화를 나타내는 보어입니다."}] },
+        { id: "S80", words: ["The", "thick", "blanket", "feels", "soft", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "두꺼운 담요가 부드럽게 느껴진다.", form: "123", tasks: [{t:"보어", a:[4], r:"감각동사 feels 뒤의 형용사 보어입니다."}] },
+        { id: "S81", words: ["He", "seems", "a", "polite", "student", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "보어(명사)", ""], translation: "그는 예의 바른 학생처럼 보인다.", form: "123", tasks: [{t:"보어", a:[4], r:"주어의 정체를 나타내는 명사 보어입니다."}] },
+        { id: "S82", words: ["The", "busy", "street", "stays", "noisy", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "혼잡한 거리는 시끄러운 상태를 유지한다.", form: "123", tasks: [{t:"보어", a:[4], r:"주어 street의 상태를 설명하는 형용사 보어입니다."}] },
+        { id: "S83", words: ["The", "brave", "soldier", "appeared", "calm", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "그 용감한 군인은 차분해 보였다.", form: "123", tasks: [{t:"보어", a:[4], r:"주어 soldier의 상태를 설명하는 형용사 보어입니다."}] },
+        { id: "S84", words: ["The", "hot", "soup", "tastes", "spicy", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "보어(형용사)", ""], translation: "뜨거운 수프가 매운맛이 난다.", form: "123", tasks: [{t:"보어", a:[4], r:"감각동사 뒤의 형용사 보어입니다."}] },
+        { id: "S85", words: ["I", "accept", "your", "kind", "offer", "."], tags: ["주어(대명사)", "동사", "소유격", "형용사", "목적어(명사)", ""], translation: "나는 당신의 친절한 제안을 받아들입니다.", form: "123", tasks: [{t:"목적어", a:[4], r:"받아들이는 대상인 offer가 목적어입니다."}] },
+        { id: "S86", words: ["He", "ignored", "the", "strict", "rules", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "목적어(명사)", ""], translation: "그는 엄격한 규칙들을 무시했다.", form: "123", tasks: [{t:"목적어", a:[4], r:"무시한 대상인 rules가 목적어입니다."}] },
+        { id: "S87", words: ["She", "handles", "the", "difficult", "task", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "목적어(명사)", ""], translation: "그녀는 그 어려운 임무를 다룬다.", form: "123", tasks: [{t:"목적어", a:[4], r:"다루는 대상인 task가 목적어입니다."}] },
+        { id: "S88", words: ["They", "operate", "the", "heavy", "machine", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "목적어(명사)", ""], translation: "그들은 무거운 기계를 조작한다.", form: "123", tasks: [{t:"목적어", a:[4], r:"조작하는 대상인 machine이 목적어입니다."}] },
+        { id: "S89", words: ["The", "doctor", "performed", "a", "complex", "surgery", "."], tags: ["관사", "주어(명사)", "동사", "관사", "형용사", "목적어(명사)", ""], translation: "의사는 복잡한 수술을 수행했다.", form: "123", tasks: [{t:"목적어", a:[5], r:"수행한 대상인 surgery가 목적어입니다."}] },
+        { id: "S90", words: ["We", "maintain", "a", "high", "standard", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "목적어(명사)", ""], translation: "우리는 높은 기준을 유지한다.", form: "123", tasks: [{t:"목적어", a:[4], r:"유지하는 대상인 standard가 목적어입니다."}] },
+        { id: "S91", words: ["He", "solved", "the", "serious", "problem", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "목적어(명사)", ""], translation: "그는 심각한 문제를 해결했다.", form: "123", tasks: [{t:"목적어", a:[4], r:"해결한 대상인 problem이 목적어입니다."}] },
+        { id: "S92", words: ["She", "noticed", "a", "brief", "silence", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "목적어(명사)", ""], translation: "그녀는 짧은 침묵을 알아차렸다.", form: "123", tasks: [{t:"목적어", a:[4], r:"알아차린 대상인 silence가 목적어입니다."}] },
+        { id: "S93", words: ["I", "prefer", "a", "smooth", "surface", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "목적어(명사)", ""], translation: "나는 매끄러운 표면을 선호한다.", form: "123", tasks: [{t:"목적어", a:[4], r:"선호하는 대상인 surface가 목적어입니다."}] },
+        { id: "S94", words: ["He", "painted", "a", "pale", "portrait", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "목적어(명사)", ""], translation: "그는 창백한 초상화를 그렸다.", form: "123", tasks: [{t:"목적어", a:[4], r:"그린 대상인 portrait이 목적어입니다."}] },
+        { id: "S95", words: ["They", "expect", "a", "rapid", "change", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "목적어(명사)", ""], translation: "그들은 빠른 변화를 예상한다.", form: "123", tasks: [{t:"목적어", a:[4], r:"예상하는 대상인 change가 목적어입니다."}] },
+        { id: "S96", words: ["She", "needs", "a", "steady", "income", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "목적어(명사)", ""], translation: "그녀는 꾸준한 수입이 필요하다.", form: "123", tasks: [{t:"목적어", a:[4], r:"필요로 하는 대상인 income이 목적어입니다."}] },
+        { id: "S97", words: ["The", "principal", "awarded", "him", "a", "special", "prize", "."], tags: ["관사", "주어(명사)", "동사", "간접목적어(대명사)", "관사", "형용사", "직접목적어(명사)", ""], translation: "교장 선생님은 그에게 특별상을 수여했다.", form: "all", tasks: [{t:"간접목적어", a:[3], r:"~에게 해당하는 him이 간접목적어입니다."}, {t:"직접목적어", a:[6], r:"수여된 물건인 prize가 직접목적어입니다."}] },
+        { id: "S98", words: ["She", "baked", "us", "a", "delicious", "pie", "."], tags: ["주어(대명사)", "동사", "간접목적어(대명사)", "관사", "형용사", "직접목적어(명사)", ""], translation: "그녀는 우리에게 맛있는 파이를 구워주었다.", form: "all", tasks: [{t:"간접목적어", a:[2], r:"~에게 해당하는 us가 간목입니다."}, {t:"직접목적어", a:[5], r:"구워준 대상인 pie가 직목입니다."}] },
+        { id: "S99", words: ["He", "lent", "me", "a", "thick", "jacket", "."], tags: ["주어(대명사)", "동사", "간접목적어(대명사)", "관사", "형용사", "직접목적어(명사)", ""], translation: "그는 나에게 두꺼운 재킷을 빌려주었다.", form: "all", tasks: [{t:"간접목적어", a:[2], r:"~에게 해당하는 me가 간목입니다."}, {t:"직접목적어", a:[5], r:"빌려준 물건인 jacket이 직목입니다."}] },
+        { id: "S100", words: ["The", "guide", "brought", "them", "cold", "water", "."], tags: ["관사", "주어(명사)", "동사", "간접목적어(대명사)", "형용사", "직접목적어(명사)", ""], translation: "가이드는 그들에게 차가운 물을 가져다주었다.", form: "all", tasks: [{t:"간접목적어", a:[3], r:"~에게 해당하는 them이 간목입니다."}, {t:"직접목적어", a:[5], r:"가져다준 물건인 water가 직목입니다."}] },
+        { id: "S101", words: ["She", "promised", "him", "a", "new", "smartphone", "."], tags: ["주어(대명사)", "동사", "간접목적어(대명사)", "관사", "형용사", "직접목적어(명사)", ""], translation: "그녀는 그에게 새 스마트폰을 약속했다.", form: "all", tasks: [{t:"간접목적어", a:[2], r:"~에게 해당하는 him이 간목입니다."}, {t:"직접목적어", a:[5], r:"약속한 물건인 smartphone이 직목입니다."}] },
+        { id: "S102", words: ["He", "read", "the", "children", "a", "scary", "story", "."], tags: ["주어(대명사)", "동사", "관사", "간접목적어(명사)", "관사", "형용사", "직접목적어(명사)", ""], translation: "그는 아이들에게 무서운 이야기를 읽어주었다.", form: "all", tasks: [{t:"간접목적어", a:[3], r:"~에게 해당하는 children이 간목입니다."}, {t:"직접목적어", a:[6], r:"읽어준 내용인 story가 직목입니다."}] },
+        { id: "S103", words: ["They", "threw", "the", "dog", "a", "small", "ball", "."], tags: ["주어(대명사)", "동사", "관사", "간접목적어(명사)", "관사", "형용사", "직접목적어(명사)", ""], translation: "그들은 개에게 작은 공을 던져주었다.", form: "all", tasks: [{t:"간접목적어", a:[3], r:"~에게 해당하는 dog가 간목입니다."}, {t:"직접목적어", a:[6], r:"던져준 물건인 ball이 직목입니다."}] },
+        { id: "S104", words: ["She", "cooked", "her", "husband", "a", "warm", "meal", "."], tags: ["주어(대명사)", "동사", "소유격", "간접목적어(명사)", "관사", "형용사", "직접목적어(명사)", ""], translation: "그녀는 남편에게 따뜻한 식사를 요리해주었다.", form: "all", tasks: [{t:"간접목적어", a:[3], r:"~에게 해당하는 husband가 간목입니다."}, {t:"직접목적어", a:[6], r:"요리해준 대상인 meal이 직목입니다."}] },
+        { id: "S105", words: ["He", "handed", "the", "boss", "a", "final", "report", "."], tags: ["주어(대명사)", "동사", "관사", "간접목적어(명사)", "관사", "형용사", "직접목적어(명사)", ""], translation: "그는 상사에게 최종 보고서를 건네주었다.", form: "all", tasks: [{t:"간접목적어", a:[3], r:"~에게 해당하는 boss가 간목입니다."}, {t:"직접목적어", a:[6], r:"건네준 물건인 report가 직목입니다."}] },
+        { id: "S106", words: ["The", "company", "paid", "workers", "a", "huge", "bonus", "."], tags: ["관사", "주어(명사)", "동사", "간접목적어(명사)", "관사", "형용사", "직접목적어(명사)", ""], translation: "회사는 직원들에게 거대한 보너스를 지불했다.", form: "all", tasks: [{t:"간접목적어", a:[3], r:"~에게 해당하는 workers가 간목입니다."}, {t:"직접목적어", a:[6], r:"지불한 대상인 bonus가 직목입니다."}] },
+        { id: "S107", words: ["She", "passed", "him", "the", "black", "pepper", "."], tags: ["주어(대명사)", "동사", "간접목적어(대명사)", "관사", "형용사", "직접목적어(명사)", ""], translation: "그녀는 그에게 후추를 건네주었다.", form: "all", tasks: [{t:"간접목적어", a:[2], r:"~에게 해당하는 him이 간목입니다."}, {t:"직접목적어", a:[5], r:"건네준 물건인 pepper가 직목입니다."}] },
+        { id: "S108", words: ["He", "wrote", "his", "parents", "a", "long", "letter", "."], tags: ["주어(대명사)", "동사", "소유격", "간접목적어(명사)", "관사", "형용사", "직접목적어(명사)", ""], translation: "그는 부모님에게 긴 편지를 썼다.", form: "all", tasks: [{t:"간접목적어", a:[3], r:"~에게 해당하는 parents가 간목입니다."}, {t:"직접목적어", a:[6], r:"쓴 물건인 letter가 직목입니다."}] },
+        { id: "S109", words: ["The", "success", "made", "him", "a", "confident", "leader", "."], tags: ["관사", "주어(명사)", "동사", "목적어(대명사)", "관사", "형용사", "목적격보어(명사)", ""], translation: "그 성공은 그를 자신감 있는 리더로 만들었다.", form: "all", tasks: [{t:"목적격보어", a:[6], r:"목적어 him의 신분을 나타내는 명사 보어입니다."}] },
+        { id: "S110", words: ["She", "kept", "the", "secret", "document", "safe", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "목적어(명사)", "목적격보어(형용사)", ""], translation: "그녀는 그 비밀 문서를 안전하게 보관했다.", form: "all", tasks: [{t:"목적격보어", a:[5], r:"목적어 document의 상태를 설명하는 형용사 보어입니다."}] },
+        { id: "S111", words: ["We", "consider", "the", "plan", "a", "huge", "failure", "."], tags: ["주어(대명사)", "동사", "관사", "목적어(명사)", "관사", "형용사", "목적격보어(명사)", ""], translation: "우리는 그 계획을 거대한 실패로 간주한다.", form: "all", tasks: [{t:"목적격보어", a:[6], r:"목적어 plan의 상태를 나타내는 명사 보어입니다."}] },
+        { id: "S112", words: ["The", "loud", "music", "kept", "me", "awake", "."], tags: ["관사", "형용사", "주어(명사)", "동사", "목적어(대명사)", "목적격보어(형용사)", ""], translation: "그 큰 음악이 나를 깨어있게 했다.", form: "all", tasks: [{t:"목적격보어", a:[5], r:"목적어 me의 상태를 설명하는 형용사 보어입니다."}] },
+        { id: "S113", words: ["He", "found", "the", "movie", "extremely", "boring", "."], tags: ["주어(대명사)", "동사", "관사", "목적어(명사)", "부사", "목적격보어(형용사)", ""], translation: "그는 그 영화가 극도로 지루하다는 것을 알았다.", form: "all", tasks: [{t:"목적격보어", a:[5], r:"목적어 movie의 상태를 설명하는 형용사 보어입니다."}] },
+        { id: "S114", words: ["They", "appointed", "her", "the", "general", "manager", "."], tags: ["주어(대명사)", "동사", "목적어(대명사)", "관사", "형용사", "목적격보어(명사)", ""], translation: "그들은 그녀를 총괄 매니저로 임명했다.", form: "all", tasks: [{t:"목적격보어", a:[5], r:"목적어 her의 직책을 나타내는 명사 보어입니다."}] },
+        { id: "S115", words: ["I", "saw", "the", "thief", "steal", "the", "bag", "."], tags: ["주어(대명사)", "동사", "관사", "목적어(명사)", "목적격보어(동사원형)", "관사", "명사", ""], translation: "나는 도둑이 가방을 훔치는 것을 보았다.", form: "all", tasks: [{t:"목적격보어", a:[4], r:"지각동사의 보어로 동사원형이 쓰였습니다."}] },
+        { id: "S116", words: ["She", "heard", "the", "dog", "bark", "loudly", "."], tags: ["주어(대명사)", "동사", "관사", "목적어(명사)", "목적격보어(동사원형)", "부사", ""], translation: "그녀는 개가 크게 짖는 것을 들었다.", form: "all", tasks: [{t:"목적격보어", a:[4], r:"지각동사의 보어로 동사원형이 쓰였습니다."}] },
+        { id: "S117", words: ["The", "teacher", "had", "the", "students", "clean", "the", "room", "."], tags: ["관사", "주어(명사)", "사역동사", "관사", "목적어(명사)", "목적격보어(동사원형)", "관사", "명사", ""], translation: "선생님은 학생들이 방을 청소하게 하셨다.", form: "all", tasks: [{t:"목적격보어", a:[5], r:"사역동사 had의 보어로 동사원형이 쓰였습니다."}] },
+        { id: "S118", words: ["We", "elected", "him", "the", "committee", "chairman", "."], tags: ["주어(대명사)", "동사", "목적어(대명사)", "관사", "명사", "목적격보어(명사)", ""], translation: "우리는 그를 위원장으로 선출했다.", form: "all", tasks: [{t:"목적격보어", a:[5], r:"목적어 him의 신분을 나타내는 명사 보어입니다."}] },
+        { id: "S119", words: ["She", "painted", "the", "empty", "wall", "green", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "목적어(명사)", "목적격보어(형용사)", ""], translation: "그녀는 텅 빈 벽을 초록색으로 칠했다.", form: "all", tasks: [{t:"목적격보어", a:[5], r:"목적어 wall의 상태 결과를 나타내는 형용사 보어입니다."}] },
+        { id: "S120", words: ["He", "proved", "the", "scientific", "theory", "wrong", "."], tags: ["주어(대명사)", "동사", "관사", "형용사", "목적어(명사)", "목적격보어(형용사)", ""], translation: "그는 그 과학적 이론이 틀렸음을 증명했다.", form: "all", tasks: [{t:"목적격보어", a:[5], r:"목적어 theory의 상태를 설명하는 형용사 보어입니다."}] }
+    ];
+
+    let currentQuestions = [];
+    let qIndex = 0;
+    let score = 0;
+    let selectedIdxs = [];
+    let timer, timeLeft;
+    let sessionWrong = []; 
+    let cumulativeWrong = JSON.parse(localStorage.getItem('grammar_wrongs_fixed_v3') || "[]");
+    let isReviewMode = false;
+
+    function updateWrongUI() {
+        const count = cumulativeWrong.length;
+        document.getElementById('wrong-count').innerText = count;
+        document.getElementById('main-review-btn').style.display = count > 0 ? 'inline-block' : 'none';
+        document.getElementById('reset-wrong-btn').style.display = count > 0 ? 'inline-block' : 'none';
+    }
+
+    function resetWrongNotes() {
+        cumulativeWrong = [];
+        localStorage.removeItem('grammar_wrongs_fixed_v3');
+        updateWrongUI();
+    }
+
+    function getSlideHistory() {
+        return JSON.parse(sessionStorage.getItem('quiz_slide_history') || "[]");
+    }
+
+    function saveSlideHistory(newIds) {
+        let history = getSlideHistory();
+        history.push(newIds);
+        if (history.length > 3) history.shift();
+        sessionStorage.setItem('quiz_slide_history', JSON.stringify(history));
+    }
+
+    function generatePool(mode) {
+        let slideHistory = getSlideHistory().flat();
+        let filtered = rawData.filter(item => {
+            let isCorrectMode = (mode === '123' ? item.form === '123' : true);
+            return isCorrectMode && !slideHistory.includes(item.id);
+        });
+
+        if (filtered.length < 10) filtered = rawData.filter(item => (mode === '123' ? item.form === '123' : true));
+        
+        filtered.sort(() => Math.random() - 0.5);
+        let selectedItems = filtered.slice(0, 10);
+        
+        return selectedItems.map(item => {
+            let task = item.tasks[Math.floor(Math.random() * item.tasks.length)];
+            return { ...item, targetType: task.t, answerIdxs: task.a, reason: task.r };
+        });
+    }
+
+    function startQuiz(mode) {
+        isReviewMode = false;
+        currentQuestions = generatePool(mode);
+        initSession();
+        document.getElementById('q-type').innerText = mode === '123' ? '기초 마스터' : '심화 마스터';
+        loadQuestion();
+    }
+
+    function initSession() {
+        qIndex = 0; score = 0; sessionWrong = [];
+        document.getElementById('set-selection').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        document.getElementById('quit-btn').style.display = 'block';
+    }
+
+    function loadQuestion() {
+        clearInterval(timer);
+        const q = currentQuestions[qIndex];
+        selectedIdxs = [];
+        document.getElementById('q-progress').innerText = `${qIndex + 1} / ${currentQuestions.length}`;
+        document.getElementById('q-instruction').innerHTML = `다음 문장에서 <b style="color:#2563eb;">[${q.targetType}]</b>를 찾아 누르세요.`;
+        document.getElementById('feedback').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+        
+        const container = document.getElementById('sentence-container');
+        container.innerHTML = '';
+        container.classList.remove('show-tags');
+
+        q.words.forEach((word, i) => {
+            if (word === ".") {
+                const dot = document.createElement('div');
+                dot.innerText = "."; dot.style.fontSize = "1.5em"; dot.style.fontWeight = "bold";
+                container.appendChild(dot); return;
+            }
+            const wrapper = document.createElement('div');
+            wrapper.className = 'word-wrapper';
+            const btn = document.createElement('button');
+            btn.className = 'word-btn'; btn.innerText = word;
+            btn.onclick = () => selectWord(i, btn);
+            const tag = document.createElement('div');
+            tag.className = 'word-tag'; tag.innerText = q.tags[i];
+            wrapper.appendChild(btn); wrapper.appendChild(tag);
+            container.appendChild(wrapper);
+        });
+        startTimer();
+    }
+
+    function selectWord(idx, btn) {
+        if (document.getElementById('sentence-container').classList.contains('show-tags')) return;
+        if (selectedIdxs.includes(idx)) {
+            selectedIdxs = selectedIdxs.filter(i => i !== idx);
+            btn.classList.remove('selected');
+        } else {
+            selectedIdxs.push(idx);
+            btn.classList.add('selected');
+        }
+        if (selectedIdxs.length === currentQuestions[qIndex].answerIdxs.length) checkAnswer();
+    }
+
+    function startTimer() {
+        timeLeft = 15;
+        const bar = document.getElementById('timer-bar');
+        const text = document.getElementById('time-text');
+        timer = setInterval(() => {
+            timeLeft--; text.innerText = timeLeft + "초";
+            bar.style.width = (timeLeft / 15) * 100 + "%";
+            if (timeLeft <= 0) { clearInterval(timer); checkAnswer(true); }
+        }, 1000);
+    }
+
+    function checkAnswer(isTimeout = false) {
+        clearInterval(timer);
+        const q = currentQuestions[qIndex];
+        const container = document.getElementById('sentence-container');
+        container.classList.add('show-tags');
+        const isCorrect = !isTimeout && q.answerIdxs.every(idx => selectedIdxs.includes(idx)) && q.answerIdxs.length === selectedIdxs.length;
+
+        const btns = container.querySelectorAll('.word-btn');
+        let btnCounter = 0;
+        q.words.forEach((w, i) => {
+            if (w === ".") return;
+            const b = btns[btnCounter++];
+            if (q.answerIdxs.includes(i)) b.classList.add('correct');
+            else if (selectedIdxs.includes(i)) b.classList.add('wrong');
+            b.disabled = true;
+        });
+
+        const feedback = document.getElementById('feedback');
+        feedback.style.display = 'block';
+        if (isCorrect) {
+            score++;
+            feedback.className = 'feedback-box exp-correct';
+            feedback.innerHTML = `<div class="feedback-item"><span class="feedback-label">✓ 해석:</span> ${q.translation}</div><div class="feedback-item"><span class="feedback-label">✓ 이유:</span> ${q.reason}</div>`;
+            cumulativeWrong = cumulativeWrong.filter(w => !(w.id === q.id && w.targetType === q.targetType));
+            localStorage.setItem('grammar_wrongs_fixed_v3', JSON.stringify(cumulativeWrong));
+        } else {
+            if(!isReviewMode) sessionWrong.push(q);
+            if (!cumulativeWrong.find(w => w.id === q.id && w.targetType === q.targetType)) {
+                cumulativeWrong.push(q);
+                localStorage.setItem('grammar_wrongs_fixed_v3', JSON.stringify(cumulativeWrong));
+            }
+            feedback.className = 'feedback-box exp-wrong';
+            const correctWords = q.answerIdxs.map(idx => q.words[idx]).join(' ');
+            feedback.innerHTML = `<div class="feedback-item"><span class="feedback-label">✗ 해석:</span> ${q.translation}</div><div class="feedback-item" style="color:#dc2626;"><span class="feedback-label" style="color:#dc2626;">✗ 정답:</span> ${correctWords}</div><div class="feedback-item"><span class="feedback-label">✗ 이유:</span> ${q.reason}</div>`;
+        }
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    function nextQuestion() {
+        qIndex++;
+        if (qIndex < currentQuestions.length) loadQuestion();
+        else showResult();
+    }
+
+    function showResult() {
+        if (!isReviewMode && currentQuestions.length === 10) saveSlideHistory(currentQuestions.map(q => q.id));
+        
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('quit-btn').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        
+        const totalCount = currentQuestions.length;
+        document.getElementById('final-score').innerText = isReviewMode ? `총 ${totalCount}문제 중 ${score}문제 정답!` : `총 10문제 중에서 ${score}문제 정답!`;
+        
+        document.getElementById('session-review-btn').style.display = (!isReviewMode && sessionWrong.length > 0) ? 'inline-block' : 'none';
+        renderCharts(score, totalCount - score);
+        updateWrongUI();
+    }
+
+    function startReview(type) {
+        if (type === 'session') {
+            currentQuestions = [...sessionWrong];
+            isReviewMode = true;
+        } else {
+            currentQuestions = [...cumulativeWrong];
+            isReviewMode = true;
+        }
+        initSession();
+        document.getElementById('q-type').innerText = type === 'session' ? '이번 판 오답 복습' : '누적 오답 노트';
+        loadQuestion();
+    }
+
+    function goToMain() {
+        clearInterval(timer);
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('quit-btn').style.display = 'none';
+        document.getElementById('set-selection').style.display = 'block';
+        updateWrongUI();
+    }
+
+    function quitQuiz() { goToMain(); }
+
+    function renderCharts(c, w) {
+        const dCtx = document.getElementById('donutChart').getContext('2d');
+        const bCtx = document.getElementById('barChart').getContext('2d');
+        if (window.chart1) window.chart1.destroy();
+        if (window.chart2) window.chart2.destroy();
+        window.chart1 = new Chart(dCtx, { type: 'doughnut', data: { labels: ['정답', '오답'], datasets: [{ data: [c, w], backgroundColor: ['#10b981', '#ef4444'] }] } });
+        window.chart2 = new Chart(bCtx, { type: 'bar', data: { labels: ['정답', '오답'], datasets: [{ label: '결과', data: [c, w], backgroundColor: ['#10b981', '#ef4444'] }] }, options: { scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } } });
+    }
+
+    updateWrongUI();
+</script>
+</body>
+</html>
